@@ -11,6 +11,7 @@
 ## 功能
 
 - 左右分栏的品牌登录页：输入 Key 和 IV 解锁本地加密账户库；IV 默认沿用原应用的值，支持按 Enter 登录。
+- 登录页可切换数据库文件：卡片内展示当前数据库文件名与完整路径，点击“选择…”可打开任意位置的明文 SQLite `.db` 文件（不复制、原地读写），支持“恢复默认”回到默认库；切换后旧会话立即锁定并清空表单，需重新输入 Key/IV。选择结果持久化到程序目录的 `settings.json`（与 exe 同目录，便携保存），冷启动继续沿用。
 - 现代侧边栏工作区：全部账户/分类筛选及数量统计、“新建账户”、锁定账户库入口。
 - 表格展示 ID、类型标签、名称、Key、Value 与行内操作；Value 默认以圆点掩码显示。
 - 顶部工具栏可一键显示/隐藏 Value、复制所选 Value、编辑、删除（WPF 原生确认框）。
@@ -46,7 +47,7 @@ WPFSelfAccount\bin\Release\net10.0-windows\WPFSelfAccount.exe
 如需使用自定义数据文件，在启动前设置环境变量：
 
 ```powershell
-$env:SELFACCOUNT_DB_PATH = 'D:\MyData\acSqlite.db'
+$env:SELFACCOUNT_DB_PATH = 'D:\MyData\ac.db'
 dotnet run --project .\WPFSelfAccount\WPFSelfAccount.csproj -c Release
 ```
 
@@ -56,15 +57,25 @@ dotnet run --project .\WPFSelfAccount\WPFSelfAccount.csproj -c Release
 
 | 优先级 | 条件 | 实际路径 |
 | --- | --- | --- |
-| 1 | 设置了环境变量 `SELFACCOUNT_DB_PATH` | 环境变量中的路径（相对路径会转为绝对路径） |
-| 2 | `C:\z\acSqlite.db` 存在，或 `C:\z` 目录存在 | `C:\z\acSqlite.db` |
-| 3 | 其他情况 | `%LOCALAPPDATA%\AvaSlefAccount\acSqlite.db` |
+| 1 | 设置了环境变量 `SELFACCOUNT_DB_PATH` | 环境变量中的路径（相对路径会转为绝对路径）；此时界面内数据库切换被禁用 |
+| 2 | 通过登录页“选择…”选过数据库且文件仍存在（记录于程序目录 `settings.json`） | 所选文件的绝对路径 |
+| 3 | 其他情况 | 程序所在目录下的 `ac.db`（即 `AppContext.BaseDirectory\ac.db`，发布版为 `publish\WPFSelfAccount\ac.db`；不存在时首次登录自动创建） |
+
+> 注意：`publish-pc.bat` 重新发布时会保留 `publish\WPFSelfAccount` 下已有的 `ac.db` 及其 `-wal` / `-shm` / `.sync.json` 文件、`settings.json` 以及 `sync.json`，不会被清空。
+>
+> 首次迁移：如果程序目录下还没有 `ac.db`，但旧版数据库 `C:\z\acSqlite.db` 存在，首次启动会用 SQLite 在线备份把旧库完整复制为 `ac.db`，并把同步状态迁移为程序目录 `sync.json`，旧文件保持不动；之后所有读写都落在程序目录的 `ac.db`。也可以继续在登录页用“选择…”直接打开 `C:\z\acSqlite.db`（原地读写）。
+
+数据库选择说明：
+
+- 选择数据库时只校验文件本身：存在、非空、可读取、文件头为明文 SQLite（`SQLite format 3\0`）；不再以读写方式试打开，也不探测目录写权限，避免权限/杀毒/同步盘占用造成“目录不可写”误报，真实打开失败由 SQLite Error 14 提示具体路径。
+- 所选文件不会被复制或修改格式；同步配置/状态统一保存在程序目录的 `sync.json`（首次会自动从旧的 `<数据库路径>.sync.json` 迁移，保留地址、令牌与同步关联）。
+- 登录失败时若遇到 SQLite Error 14（无法打开数据库），会提示当前路径并建议检查目录写权限或改选其他可写数据库。
 
 兼容原 Avalonia 桌面版的数据格式，**不需要迁移或转换数据库**：
 
 - 使用同一个 SQLite 数据库和 `Accounts` 表（`Id`、`AccountCategory`、`AccountName`、`AccountKey`、`AccountValue`）。
 - `AccountCategory` 仍为明文；名称、Key、Value 仍为原算法的 AES-CBC / PKCS7 加密后的大写十六进制字符串。
-- 打开已有 `C:\z\acSqlite.db` 时，请使用与原应用相同的 Key 和 IV。
+- 如需继续使用旧版 `C:\z\acSqlite.db` 中的账户，可在登录页点击“选择…”直接打开它，或将其复制到程序目录并命名为 `ac.db`，再使用与原应用相同的 Key 和 IV 登录。
 
 登录说明：
 
@@ -112,7 +123,7 @@ dotnet run --project .\WPFSelfAccount\WPFSelfAccount.csproj -c Release
 
 - **配置面板**：填写服务地址（默认 `http://127.0.0.1:5185`）与同步令牌（`X-Sync-Token` 认证），可保存、立即同步、重置链接；令牌只存在本地状态文件，绝不写入日志。
 - **同步算法**：每轮先拉取服务端全部记录（含墓碑）→ 校验 `vaultId` 与版本回退 → 应用远程变更（无链接的远程记录先按内容哈希匹配本地已有行，避免重复；本地有未同步修改时生成“名称 (冲突副本 yyyy-MM-dd HH:mm:ss)”新账户保留本地数据）→ 构造本地变更（新增/更新/删除）推送 → 最多 3 轮直到两端一致；服务端单批上限 500 条，请求超时默认 20 秒。
-- **状态存储**：`<数据库路径>.sync.json` 保存服务地址、令牌、clientId、vaultId 与逐条链接（recordId/本地 Id/版本/内容哈希）；原子写入，损坏时自动备份为 `.corrupt-<时间戳>` 并重建，不动本地账户数据。
+- **状态存储**：程序目录 `sync.json`（与 exe、`settings.json` 同目录，不写 AppData 也不依赖所选数据库位置）保存服务地址、令牌、clientId、vaultId 与逐条链接（recordId/本地 Id/版本/内容哈希）；原子写入，损坏时自动备份为 `.corrupt-<时间戳>` 并重建，不动本地账户数据。旧版本留下的 `<数据库路径>.sync.json` 会在首次读取时自动迁移。
 - **安全边界**：仅面向可信局域网；服务端只存密文字段，不接触加密 Key/IV；Key/IV 不同步、不作为令牌；401/连接失败/HTTP 500/超时均有中文提示且不改动本地数据；`vaultId` 变化（服务端库被重建）时中止同步而不是误删本地。
 
 同步功能由 `Sync/SyncDtos.cs`（协议 DTO 与内容哈希）、`Sync/SyncState.cs`（配置/状态存储）、`Sync/SyncService.cs`（三轮同步流程）实现，UI 位于 `Views/PwdDisplayView.xaml` 的同步面板。
@@ -145,7 +156,7 @@ WPFSelfAccount/
 ## 验证与已知限制
 
 - `dotnet build .\WPFSelfAccount\WPFSelfAccount.sln -c Release -v:minimal`：构建成功，0 个警告、0 个错误。
-- 使用隔离的临时 SQLite 数据库进行了 WPF 离屏冒烟验证：加载应用资源与 DataTemplate、显示 1200×760 主窗口、PasswordBox 双向绑定、登录按钮命令、空库首登、分类筛选、实时搜索/清空、Value 显示/隐藏、Modal 新增/校验/取消/编辑、真实 DataGrid `BeginEdit`/`CommitEdit` 内联保存、新增页面提交、删除服务、锁定返回登录、重开数据及错误 Key/IV 拒绝均通过；测试未触碰 `C:\z\acSqlite.db`。
+- 使用隔离的临时 SQLite 数据库进行了 WPF 离屏冒烟验证：加载应用资源与 DataTemplate、显示 1200×760 主窗口、PasswordBox 双向绑定、登录按钮命令、空库首登、分类筛选、实时搜索/清空、Value 显示/隐藏、Modal 新增/校验/取消/编辑、真实 DataGrid `BeginEdit`/`CommitEdit` 内联保存、新增页面提交、删除服务、锁定返回登录、重开数据及错误 Key/IV 拒绝均通过；测试未触碰真实账户数据库。
 - 分别调用原 Avalonia 程序集与 WPF 程序集的 `EncryptUtils`，对同一测试明文/Key/IV/CBC/PKCS7 参数得到完全一致的密文，且双向解密还原中文正确。
 - 仅有 Windows 桌面实现；Browser、Android、iOS 壳不在本次重构范围。Avalonia 工程及移动端项目原样保留。
 - 删除确认使用原生 `MessageBox`，自动化在离屏窗口和程序化命令上完成，没有在交互式桌面会话中人工点按系统对话框。

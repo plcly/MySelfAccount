@@ -24,6 +24,19 @@
 
 三端数据文件均为本地 SQLite，账户字段以 AES-CBC/PKCS7（大写 Hex 密文）存储；服务端仅中转密文。各端数据库路径与 Key/IV 约定见各自 README。
 
+## 一键发布与启动
+
+仓库根目录提供以下批处理脚本（产物统一输出到 `publish/`，该目录已被 `.gitignore` 排除）：
+
+- `publish.bat`：依次调用下面三个发布脚本，一键发布全部产物。加 `--no-pause` 可跳过结束时的暂停（便于命令行调用）。
+- `publish-pc.bat`：发布 WPF 桌面端到 `publish\WPFSelfAccount`。
+- `publish-api.bat`：发布同步 API 到 `publish\SelfAccountAPI`。
+- `publish-android.bat`：编译 Android Debug APK 到 `publish\ADSelfAccount\ADSelfAccount.apk`。
+- `open-pc.bat`：启动 `publish\WPFSelfAccount\WPFSelfAccount.exe`。
+- `open-api.bat`：启动 `publish\SelfAccountAPI\SelfAccountAPI.exe`，监听 `http://0.0.0.0:5185`；默认复用 `SelfAccountAPI\data` 作为数据目录（沿用已有 `api-token.txt` 与 `sync.db`），可通过环境变量 `SELFACCOUNT_API_DATA_DIR` 覆盖。
+
+> 需先运行对应的 `publish-*.bat`（或 `publish.bat`）生成产物，再运行启动脚本。
+
 ## 开发环境
 
 - .NET SDK 10.0（API 与 WPF 端；WPF 需 Windows Desktop 组件）

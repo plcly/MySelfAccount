@@ -1,7 +1,19 @@
 # DSH 会话工作目录（续接文档、ACL 报告等），不入库
 .dsh/
 
+# AI 助手工作区数据（本地记忆、会话日志等），不入库
+.workbuddy-ai/
+
+# 一键发布产物（publish.bat 输出）
+publish/
+
+# IDE 配置（Android Studio / IntelliJ / Visual Studio）
+.idea/
+*.iml
+.vs/
+
 # 通用
 Thumbs.db
 Desktop.ini
 $RECYCLE.BIN/
+*.log

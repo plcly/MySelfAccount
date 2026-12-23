@@ -6,13 +6,13 @@ plugins {
 }
 
 android {
-    namespace = "com.CompanyName.AvaSlefAccount"
+    namespace = "com.companyname.adselfaccount"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.CompanyName.AvaSlefAccount"
+        applicationId = "com.companyname.adselfaccount"
         // 与源 AvaSlefAccount Android 目标一致（requirement.md §10 验收项）
         minSdk = 21
         targetSdk = 37

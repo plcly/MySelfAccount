@@ -8,7 +8,7 @@ namespace AvaSlefAccount.Sync;
 /// <summary>Effective configuration entered in the sync panel.</summary>
 public sealed record SyncConfig(string ApiBaseUrl, string SyncToken);
 
-/// <summary>Durable local sync state, stored beside the local account database as &lt;DbPath&gt;.sync.json.</summary>
+/// <summary>Durable local sync state, stored in the application directory as settings-style sync.json.</summary>
 public sealed class SyncState
 {
     public string ApiBaseUrl { get; set; } = SyncDefaults.DefaultApiBaseUrl;
@@ -43,8 +43,8 @@ public sealed class SyncStateStore
         _explicitPath = string.IsNullOrWhiteSpace(statePath) ? null : Path.GetFullPath(statePath);
     }
 
-    /// <summary>Resolves the state path from the current Settings.Instance.DbPath when no explicit path was given.</summary>
-    public string StatePath => _explicitPath ?? Path.GetFullPath(Settings.Instance.DbPath + ".sync.json");
+    /// <summary>Resolves the state path: explicit path for tests, otherwise sync.json in the application directory.</summary>
+    public string StatePath => _explicitPath ?? Settings.SyncStateFilePath;
 
     /// <summary>Non-null when the last Load recovered from a corrupt/half-written state file.</summary>
     public string? LastLoadWarning { get; private set; }
@@ -53,6 +53,7 @@ public sealed class SyncStateStore
     {
         LastLoadWarning = null;
         var path = StatePath;
+        TryMigrateLegacyState(path);
         SyncState state;
         if (!File.Exists(path))
         {
@@ -188,6 +189,74 @@ public sealed class SyncStateStore
 
         state.Links = normalizedLinks;
         return state;
+    }
+
+    /// <summary>
+    /// One-time migration: older builds stored sync state beside the database as
+    /// &lt;DbPath&gt;.sync.json. When the new program-directory sync.json does not exist yet,
+    /// copy the first legacy state file found so URL/token/vault links are preserved.
+    /// </summary>
+    private static void TryMigrateLegacyState(string targetPath)
+    {
+        try
+        {
+            if (File.Exists(targetPath))
+            {
+                return;
+            }
+
+            var candidates = new[]
+            {
+                Settings.DefaultDatabasePath + ".sync.json",
+                Settings.Instance.DbPath + ".sync.json",
+                Settings.LegacyDatabasePath + ".sync.json",
+            };
+
+            foreach (var candidate in candidates)
+            {
+                var source = Path.GetFullPath(candidate);
+                if (string.Equals(source, Path.GetFullPath(targetPath), StringComparison.OrdinalIgnoreCase)
+                    || !File.Exists(source))
+                {
+                    continue;
+                }
+
+                var directory = Path.GetDirectoryName(targetPath);
+                if (!string.IsNullOrEmpty(directory))
+                {
+                    Directory.CreateDirectory(directory);
+                }
+
+                var temp = targetPath + ".migrating-" + Guid.NewGuid().ToString("N");
+                try
+                {
+                    File.Copy(source, temp, overwrite: true);
+                    if (!File.Exists(targetPath))
+                    {
+                        File.Move(temp, targetPath);
+                    }
+                }
+                finally
+                {
+                    try
+                    {
+                        if (File.Exists(temp))
+                        {
+                            File.Delete(temp);
+                        }
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                    }
+                }
+
+                return;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            // Migration is best-effort; a fresh default state is used if the old file is unreadable.
+        }
     }
 
     private static string? TryBackupCorruptFile(string path)

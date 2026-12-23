@@ -1,6 +1,7 @@
 using System.IO;
 using System.Security.Cryptography;
 using AvaSlefAccount.Models;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace AvaSlefAccount.Services;
@@ -71,11 +72,35 @@ public class AccountService
             var directory = Path.GetDirectoryName(dbPath);
             if (!string.IsNullOrEmpty(directory))
             {
-                Directory.CreateDirectory(directory);
+                try
+                {
+                    Directory.CreateDirectory(directory);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    throw new InvalidOperationException(
+                        $"无法创建数据库目录：{directory}。请检查路径与目录权限。", ex);
+                }
             }
 
-            _context ??= new AccountDbContext();
-            _context.Database.EnsureCreated();
+            try
+            {
+                _context ??= new AccountDbContext();
+                _context.Database.EnsureCreated();
+            }
+            catch (SqliteException ex) when (ex.SqliteErrorCode == 14)
+            {
+                _context?.Dispose();
+                _context = null;
+                throw new InvalidOperationException(
+                    $"无法打开数据库（SQLite 错误 14）：{dbPath}。请确认文件及所在目录可写、未被其他程序独占，并检查磁盘空间后重试。", ex);
+            }
+            catch
+            {
+                _context?.Dispose();
+                _context = null;
+                throw;
+            }
 
             _key = key;
             _iv = iv;

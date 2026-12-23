@@ -1,19 +1,119 @@
 using AvaSlefAccount.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Data.Sqlite;
 
 namespace AvaSlefAccount.ViewModels;
 
 public partial class LoginViewModel : ViewModelBase
 {
+    public const string DefaultIv = "0123456789abcdef";
+
     [ObservableProperty]
     private string _errorMessage = string.Empty;
+
+    [ObservableProperty]
+    private string _noticeMessage = string.Empty;
 
     [ObservableProperty]
     private string _key = string.Empty;
 
     [ObservableProperty]
-    private string _iV = "0123456789abcdef";
+    private string _iV = DefaultIv;
+
+    // ---- Database selection state ----
+
+    [ObservableProperty]
+    private string _dbPath = string.Empty;
+
+    [ObservableProperty]
+    private string _dbDisplayName = string.Empty;
+
+    [ObservableProperty]
+    private bool _dbIsDefault = true;
+
+    [ObservableProperty]
+    private bool _canResetDatabase;
+
+    public bool CanSelectDatabase => !Settings.IsEnvironmentOverrideActive;
+
+    public string DatabaseHint => Settings.IsEnvironmentOverrideActive
+        ? $"已通过环境变量 {Settings.DatabasePathEnvironmentVariable} 指定数据库，界面内无法切换。"
+        : "选择其他位置的 .db 文件（不复制，原地使用）；切换后需重新输入 Key 与 IV。";
+
+    public LoginViewModel()
+    {
+        RefreshDatabaseInfo();
+    }
+
+    private void RefreshDatabaseInfo()
+    {
+        DbPath = Settings.Instance.DbPath;
+        DbDisplayName = Settings.Instance.DisplayName;
+        DbIsDefault = Settings.Instance.IsDefault;
+        CanResetDatabase = !DbIsDefault && CanSelectDatabase;
+    }
+
+    /// <summary>
+    /// Switches to a user-picked plaintext SQLite file. The file is validated first, then
+    /// the current account service is locked and the form is cleared so the user re-enters Key/IV.
+    /// </summary>
+    public void SwitchDatabase(string path)
+    {
+        ErrorMessage = string.Empty;
+        NoticeMessage = string.Empty;
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return;
+        }
+
+        try
+        {
+            if (!Settings.Instance.TrySelectDatabase(path, out var error))
+            {
+                ErrorMessage = error;
+                return;
+            }
+
+            ApplyDatabaseSwitch($"已切换到 {Settings.Instance.DisplayName}，请重新输入 Key 与 IV。");
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"切换数据库失败：{ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private void ResetDatabase()
+    {
+        ErrorMessage = string.Empty;
+        NoticeMessage = string.Empty;
+        try
+        {
+            if (!Settings.Instance.TryResetToDefault(out var error))
+            {
+                ErrorMessage = error;
+                return;
+            }
+
+            ApplyDatabaseSwitch($"已恢复默认数据库 {Settings.Instance.DisplayName}，请重新输入 Key 与 IV。");
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"恢复默认数据库失败：{ex.Message}";
+        }
+    }
+
+    private void ApplyDatabaseSwitch(string notice)
+    {
+        // Drop the old DbContext/encryption session so the next unlock opens the newly selected file.
+        AccountService.Instance.Dispose();
+        RefreshDatabaseInfo();
+        Key = string.Empty;
+        IV = DefaultIv;
+        ErrorMessage = string.Empty;
+        NoticeMessage = notice;
+    }
 
     [RelayCommand]
     private void Login(MainViewModel? mainVM)
@@ -46,6 +146,11 @@ public partial class LoginViewModel : ViewModelBase
             }
 
             mainVM.NavigateVM(nameof(PwdDisplayViewModel));
+        }
+        catch (SqliteException ex) when (ex.SqliteErrorCode == 14)
+        {
+            ErrorMessage = $"登录失败：无法打开数据库（SQLite 错误 14）：{Settings.Instance.DbPath}。"
+                + "请确认数据库所在目录可写、文件未被其他程序独占，或点击“选择…”换一个可写的数据库文件。";
         }
         catch (Exception ex)
         {

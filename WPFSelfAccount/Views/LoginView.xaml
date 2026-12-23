@@ -220,6 +220,86 @@
                                FontSize="12"
                                Margin="0,6,0,0" />
 
+                    <!-- Current database file + selection entry -->
+                    <Border Background="{StaticResource SubtleSurfaceBrush}"
+                            BorderBrush="{StaticResource DividerBrush}"
+                            BorderThickness="1"
+                            CornerRadius="10"
+                            Padding="12,10"
+                            Margin="0,18,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border Width="32"
+                                    Height="32"
+                                    CornerRadius="9"
+                                    Background="{StaticResource AccentSoftBrush}"
+                                    VerticalAlignment="Center">
+                                <Path Data="{StaticResource IconDatabase}"
+                                      Width="16"
+                                      Height="16"
+                                      Stretch="Uniform"
+                                      Fill="{StaticResource AccentTextBrush}"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel Grid.Column="1"
+                                        Margin="10,0,8,0"
+                                        VerticalAlignment="Center">
+                                <TextBlock Text="数据库文件"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           FontSize="11.5"
+                                           FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding DbDisplayName}"
+                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis"
+                                           ToolTip="{Binding DbPath}"
+                                           Margin="0,1,0,0" />
+                                <TextBlock Text="{Binding DbPath}"
+                                           Foreground="{StaticResource TextMutedBrush}"
+                                           FontSize="11"
+                                           TextTrimming="CharacterEllipsis"
+                                           ToolTip="{Binding DbPath}"
+                                           Margin="0,1,0,0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2"
+                                        Orientation="Horizontal"
+                                        VerticalAlignment="Center">
+                                <Button x:Name="btnSelectDatabase"
+                                        Content="选择…"
+                                        Click="SelectDatabase_Click"
+                                        IsEnabled="{Binding CanSelectDatabase}"
+                                        Padding="10,6"
+                                        MinHeight="32"
+                                        ToolTip="选择其他位置的 .db 文件" />
+                                <Button Content="恢复默认"
+                                        Command="{Binding ResetDatabaseCommand}"
+                                        Visibility="{Binding CanResetDatabase, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                        Padding="10,6"
+                                        MinHeight="32"
+                                        Margin="6,0,0,0"
+                                        ToolTip="恢复使用默认数据库" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <TextBlock Text="{Binding DatabaseHint}"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               FontSize="11.5"
+                               TextWrapping="Wrap"
+                               Margin="2,6,0,0" />
+
+                    <Border Style="{StaticResource NoticeBannerStyle}" Margin="0,12,0,0">
+                        <TextBlock Text="{Binding NoticeMessage}"
+                                   Foreground="{StaticResource SuccessTextBrush}"
+                                   FontSize="12.5"
+                                   TextWrapping="Wrap" />
+                    </Border>
+
                     <Border Style="{StaticResource InlineErrorStyle}">
                         <TextBlock Text="{Binding ErrorMessage}"
                                    Foreground="{StaticResource DangerBrush}"
