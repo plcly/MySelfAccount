@@ -1,0 +1,9 @@
+<UserControl x:Class="AvaSlefAccount.Views.MainView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Background="{StaticResource AppBackgroundBrush}">
+        <ContentControl Content="{Binding ContentView}"
+                        Focusable="False"
+                        IsTabStop="False" />
+    </Grid>
+</UserControl>

@@ -1,0 +1,7 @@
+# DSH 会话工作目录（续接文档、ACL 报告等），不入库
+.dsh/
+
+# 通用
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/

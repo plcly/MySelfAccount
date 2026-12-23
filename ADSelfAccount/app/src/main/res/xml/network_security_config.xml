@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 同步 API 默认监听局域网 http://0.0.0.0:5185（PROTOCOL.md）；
+     targetSdk 37 默认禁明文，这里对本应用全局放行 cleartext（仅可信局域网使用）。
+     API 21–23 无此配置时默认允许明文，行为一致。 -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

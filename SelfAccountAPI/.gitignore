@@ -1,0 +1,8 @@
+bin/
+obj/
+data/
+.vs/
+*.user
+*.suo
+.handoff/
+tests/test-output.log

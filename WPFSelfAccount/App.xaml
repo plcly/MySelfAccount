@@ -1,0 +1,26 @@
+<Application x:Class="AvaSlefAccount.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:AvaSlefAccount.ViewModels"
+             xmlns:views="clr-namespace:AvaSlefAccount.Views"
+             ShutdownMode="OnMainWindowClose">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Styles/Theme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+
+            <DataTemplate DataType="{x:Type vm:LoginViewModel}">
+                <views:LoginView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:PwdDisplayViewModel}">
+                <views:PwdDisplayView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:AddNewAccountViewModel}">
+                <views:AddNewAccountView />
+            </DataTemplate>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>
