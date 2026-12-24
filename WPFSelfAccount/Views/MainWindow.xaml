@@ -7,7 +7,7 @@
         Height="760"
         MinWidth="1040"
         MinHeight="680"
-        Icon="pack://application:,,,/WPFSelfAccount;component/Assets/app.ico"
+        Icon="pack://application:,,,/WPFSelfAccount;component/Assets/app.png"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource AppBackgroundBrush}"
         Foreground="{StaticResource TextPrimaryBrush}"

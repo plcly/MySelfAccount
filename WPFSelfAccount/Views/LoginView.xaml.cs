@@ -37,7 +37,7 @@ public partial class LoginView : UserControl
         {
             Title = "选择数据库文件",
             Filter = "SQLite 数据库 (*.db;*.sqlite;*.sqlite3)|*.db;*.sqlite;*.sqlite3|所有文件 (*.*)|*.*",
-            CheckFileExists = true,
+            CheckFileExists = false,
             Multiselect = false,
         };
 

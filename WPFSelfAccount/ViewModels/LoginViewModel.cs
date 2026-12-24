@@ -1,6 +1,7 @@
 using AvaSlefAccount.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using System.IO;
 using Microsoft.Data.Sqlite;
 
 namespace AvaSlefAccount.ViewModels;
@@ -57,6 +58,8 @@ public partial class LoginViewModel : ViewModelBase
     /// <summary>
     /// Switches to a user-picked plaintext SQLite file. The file is validated first, then
     /// the current account service is locked and the form is cleared so the user re-enters Key/IV.
+    /// A file that does not exist yet is ignored for now: the switch still succeeds and the
+    /// database is created automatically after the user enters Key/IV and logs in.
     /// </summary>
     public void SwitchDatabase(string path)
     {
@@ -75,7 +78,10 @@ public partial class LoginViewModel : ViewModelBase
                 return;
             }
 
-            ApplyDatabaseSwitch($"已切换到 {Settings.Instance.DisplayName}，请重新输入 Key 与 IV。");
+            var notice = File.Exists(Settings.Instance.DbPath)
+                ? $"已切换到 {Settings.Instance.DisplayName}，请重新输入 Key 与 IV。"
+                : $"已切换到 {Settings.Instance.DisplayName}。数据库文件尚不存在，输入 Key 与 IV 后登录时将自动创建。";
+            ApplyDatabaseSwitch(notice);
         }
         catch (Exception ex)
         {

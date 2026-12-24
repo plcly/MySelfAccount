@@ -189,8 +189,9 @@ public class Settings
     }
 
     /// <summary>
-    /// Validates and switches to another existing plaintext SQLite database file.
-    /// The file is opened in place (never copied). Persists the choice on success.
+    /// Validates and switches to another plaintext SQLite database file.
+    /// The file is opened in place (never copied); a file that does not exist yet is
+    /// accepted and created on the first login. Persists the choice on success.
     /// </summary>
     public bool TrySelectDatabase(string path, out string error)
     {

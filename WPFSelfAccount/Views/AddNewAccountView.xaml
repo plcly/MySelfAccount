@@ -22,6 +22,7 @@
                            Margin="0,20,0,6" />
                 <TextBox Height="40"
                          Tag="AccountCategory 类型"
+                         Padding="0,0"
                          Text="{Binding AccountCategory, UpdateSourceTrigger=PropertyChanged}" />
 
                 <TextBlock Text="名称"
@@ -29,6 +30,7 @@
                            Margin="0,14,0,6" />
                 <TextBox Height="40"
                          Tag="AccountName 名称"
+                         Padding="0,0"
                          Text="{Binding AccountName, UpdateSourceTrigger=PropertyChanged}" />
 
                 <TextBlock Text="Key"
@@ -36,6 +38,7 @@
                            Margin="0,14,0,6" />
                 <TextBox Height="40"
                          Tag="AccountKey"
+                         Padding="0,0"
                          Text="{Binding AccountKey, UpdateSourceTrigger=PropertyChanged}" />
 
                 <TextBlock Text="Value"
@@ -43,6 +46,7 @@
                            Margin="0,14,0,6" />
                 <TextBox Height="40"
                          Tag="AccountValue"
+                         Padding="0,0"
                          Text="{Binding AccountValue, UpdateSourceTrigger=PropertyChanged}" />
 
                 <TextBlock Text="{Binding ErrorMessage}"

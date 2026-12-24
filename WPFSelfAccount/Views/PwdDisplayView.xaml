@@ -225,7 +225,7 @@
                 <Grid Grid.Column="1" Width="286" VerticalAlignment="Center">
                     <TextBox x:Name="txtSearch"
                              Height="40"
-                             Padding="36,0,34,0"
+                             Padding="0,0,56,0"
                              Tag="搜索名称、Key 或 Value"
                              Text="{Binding SearchStr, UpdateSourceTrigger=PropertyChanged}"
                              KeyDown="TextBox_KeyDown"
@@ -235,10 +235,20 @@
                           Height="16"
                           Stretch="Uniform"
                           Fill="{StaticResource TextMutedBrush}"
-                          HorizontalAlignment="Left"
+                          HorizontalAlignment="Right"
                           VerticalAlignment="Center"
-                          Margin="13,0,0,0"
-                          IsHitTestVisible="False" />
+                          Margin="0,0,38,0"
+                          IsHitTestVisible="False">
+                        <Path.Style>
+                            <Style TargetType="{x:Type Path}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SearchStr}" Value="">
+                                        <Setter Property="Margin" Value="0,0,10,0" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Path.Style>
+                    </Path>
                     <Button x:Name="btnClearSearch"
                             HorizontalAlignment="Right"
                             VerticalAlignment="Center"
@@ -612,6 +622,7 @@
                                    Margin="0,0,0,6" />
                         <TextBox x:Name="txtCategory"
                                  Height="40"
+                                 Padding="0,0"
                                  Tag="例如：邮箱、银行、社交、工作"
                                  Text="{Binding CurrentAccount.AccountCategory, UpdateSourceTrigger=PropertyChanged}" />
 
@@ -627,6 +638,7 @@
                                            Margin="0,0,0,6" />
                                 <TextBox Height="40"
                                          Tag="给这个账户起个名字"
+                                         Padding="0,0"
                                          Text="{Binding CurrentAccount.AccountName, UpdateSourceTrigger=PropertyChanged}" />
                             </StackPanel>
                             <StackPanel Grid.Column="2">
@@ -635,6 +647,7 @@
                                            Margin="0,0,0,6" />
                                 <TextBox Height="40"
                                          Tag="用户名、邮箱或账号标识"
+                                         Padding="0,0"
                                          Text="{Binding CurrentAccount.AccountKey, UpdateSourceTrigger=PropertyChanged}" />
                             </StackPanel>
                         </Grid>
@@ -644,6 +657,7 @@
                                    Margin="0,14,0,6" />
                         <TextBox x:Name="txtAccountValue"
                                  Height="40"
+                                 Padding="0,0"
                                  Tag="要安全保存的 Value"
                                  FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
                                  Text="{Binding CurrentAccount.AccountValue, UpdateSourceTrigger=PropertyChanged}" />

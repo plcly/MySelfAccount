@@ -5,7 +5,9 @@ namespace AvaSlefAccount.Services;
 
 /// <summary>
 /// Validates a user-picked database file before the app switches to it:
-/// it must exist, be a non-empty plaintext SQLite file and be readable.
+/// it must be a non-empty plaintext SQLite file and be readable. A file that
+/// does not exist yet is accepted as a brand-new database: the switch ignores
+/// the missing file and it is created (with schema) on the first login.
 /// Write permission, directory access and locks are intentionally NOT probed here;
 /// the real SQLite open decides those (SQLite Error 14) so pre-checks can never block
 /// a database that the app is actually able to use.
@@ -39,8 +41,10 @@ public static class DatabaseFileValidator
 
         if (!File.Exists(fullPath))
         {
-            error = $"数据库文件不存在：{fullPath}";
-            return false;
+            // The database does not exist yet: ignore the missing file for now.
+            // The first login (AccountService.Init -> EnsureCreated) creates it.
+            normalizedPath = fullPath;
+            return true;
         }
 
         byte[] header;
